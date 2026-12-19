@@ -534,6 +534,8 @@ details.how[open] > summary { margin-bottom: 4px; }
 .remind { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .remind input { font: inherit; color: inherit; min-height: 38px; padding: 0 10px; border-radius: 10px; border: 0; background: var(--paper); box-shadow: inset 0 0 0 1px var(--rule); }
 
+.linkb { background: none; border: 0; padding: 0; margin-top: 6px; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: underline; cursor: pointer; text-align: left; }
+
 </style>
 </head>
 <body>
@@ -2887,7 +2889,7 @@ details.how[open] > summary { margin-bottom: 4px; }
   G.SDRILLS = { DRILLS, ORDER, tacticQuestion, tok, row, parse, discardReason };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 
-/* 30-Tage-Plan, Serie und Wiederholung (ohne Oberfläche, damit es sich testen lässt)
+/* Lernpläne (30 Tage oder 5 Tage kompakt), Serie und Wiederholung (ohne Oberfläche, damit es sich testen lässt)
  * Aufgaben eines Tages: ['g', n] geführtes Spiel · ['l', id] Lektion · ['d', id] Übung · ['r'] Wiederholung
  *   ['t', n] n Taktik-Aufgaben · ['x', n] Stufentest · ['p', n, modus?] n Übungsspiele (modus: mindestens 'normal' oder 'profi')
  */
@@ -2931,7 +2933,16 @@ details.how[open] > summary { margin-bottom: 4px; }
     { stage: 5, title: 'Generalprobe', tasks: [['r'], ['t', 6], ['p', 4, 'profi']] },
     { stage: 5, title: 'Abschlussprüfung', tasks: [['x', 5], ['p', 3, 'profi']] },
   ];
-  DAYS.forEach((d, i) => { d.n = i + 1; });
+  // Kompaktplan: 5 Tage, je eine Stufe, ca. eine Stunde am Tag. Nur das, was man am Tisch wirklich braucht.
+  const DAYS5 = [
+    { stage: 1, title: 'Grundlagen an einem Tag', tasks: [['g', 1], ['l', 'ueberblick'], ['l', 'karten'], ['l', 'trumpf'], ['l', 'bedienen'], ['l', 'stich'], ['d', 'trumpf'], ['x', 1]] },
+    { stage: 2, title: 'Reizen und Werten', tasks: [['r'], ['l', 'grandnull'], ['l', 'skat'], ['l', 'spitzen'], ['l', 'spielwert'], ['l', 'reizen'], ['d', 'reizwerte'], ['l', 'abrechnung'], ['g', 3]] },
+    { stage: 3, title: 'Taktik am Tisch', tasks: [['r'], ['l', 'bewerten'], ['l', 'reizpraxis'], ['l', 'druecken'], ['l', 'alleinspieler'], ['l', 'gegenspieler'], ['t', 6], ['p', 2]] },
+    { stage: 4, title: 'Mitzählen und Zusammenspiel', tasks: [['r'], ['l', 'mitzaehlen'], ['d', 'mitzaehlen'], ['l', 'zaehlen'], ['l', 'grand'], ['l', 'partner'], ['t', 6], ['p', 2, 'normal']] },
+    { stage: 5, title: 'Bereit für den Tisch', tasks: [['r'], ['l', 'tisch'], ['l', 'kneipe'], ['t', 6], ['p', 3, 'profi']] },
+  ];
+  const PLANS = { 30: DAYS, 5: DAYS5 };
+  for (const k in PLANS) PLANS[k].forEach((d, i) => { d.n = i + 1; });
 
   // Kalendertag als Zahl (Ortszeit); Wochentag 0 = Montag
   const dayNum = (date) => { const d = date || new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); };
@@ -2963,7 +2974,7 @@ details.how[open] > summary { margin-bottom: 4px; }
 
   const MODE_RANK = { lern: 0, normal: 1, profi: 2 };
 
-  G.SPLAN = { DAYS, dayNum, weekday, streakTouch, streakNow, GAPS, srsUpdate, srsDue, MODE_RANK };
+  G.SPLAN = { DAYS, DAYS5, PLANS, dayNum, weekday, streakTouch, streakNow, GAPS, srsUpdate, srsDue, MODE_RANK };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 
 /* Oberfläche: Lernpfad, Lektionen, Übungen, Übungsspiel, Fortschritt */
@@ -2980,8 +2991,8 @@ details.how[open] > summary { margin-bottom: 4px; }
   const lsGet = (k) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* kein Speicher */ } };
   const lsDel = (k) => { try { localStorage.removeItem(k); } catch (e) { /* */ } };
-  const defaults = () => ({ v: 1, updatedAt: 0, lessons: {}, drills: {}, tactics: {}, games: [], list: [], guides: {}, countChecks: { ok: 0, total: 0 }, settings: { help: 'lern', tempo: 'normal', deck: 'de', sound: true }, dealer: null,
-    xp: 0, days: {}, perfect: 0, streak: { n: 0, last: null, best: 0, freeze: 1, bridged: null }, plan: { start: null, flags: {}, base: {}, doneOn: {}, skip: {} }, srs: {}, exams: {}, ach: {} });
+  const defaults = () => ({ v: 1, updatedAt: 0, lessons: {}, drills: {}, tactics: {}, games: [], list: [], guides: {}, countChecks: { ok: 0, total: 0 }, settings: { help: 'lern', tempo: 'normal', deck: 'de', sound: true, plan: 30 }, dealer: null,
+    xp: 0, days: {}, perfect: 0, streak: { n: 0, last: null, best: 0, freeze: 1, bridged: null }, plan: { start: null, flags: {}, base: {}, doneOn: {}, skip: {} }, plan5: { start: null, flags: {}, base: {}, doneOn: {} }, srs: {}, exams: {}, ach: {} });
   let P = normalize(lsGet(LS_P));
   function normalize(x) {
     const d = defaults();
@@ -2992,6 +3003,7 @@ details.how[open] > summary { margin-bottom: 4px; }
     o.guides = Object.assign({}, x.guides || {});
     o.streak = Object.assign(defaults().streak, x.streak || {});
     o.plan = Object.assign(defaults().plan, x.plan || {});
+    o.plan5 = Object.assign(defaults().plan5, x.plan5 || {});
     for (const k of ['days', 'srs', 'exams', 'ach']) o[k] = Object.assign({}, x[k] || {});
     o.xp = Number(x.xp) || 0; o.perfect = Number(x.perfect) || 0;
     return o;
@@ -3217,9 +3229,13 @@ details.how[open] > summary { margin-bottom: 4px; }
     return '<div class="levelcard"><div class="lv"><div class="num">' + li.level + '</div><div><div class="eyebrow" style="color:inherit;opacity:.75">Stufe ' + li.level + ' von 5</div><h2>' + L.name + '</h2></div></div><div class="ladder">' + lad + '</div><div class="sub">' + sub + '</div></div>';
   }
 
-  // ================= 30-Tage-Plan, XP, Serie =================
+  // ================= Lernplan (30 oder 5 Tage), XP, Serie =================
   const PL = window.SPLAN;
-  const DAYS = PL.DAYS;
+  const NP = () => (P.settings.plan === 5 ? 5 : 30);
+  const days = () => PL.PLANS[NP()];
+  // Jeder Plan merkt sich seinen eigenen Stand; Lektionen, Übungen und übersprungene Stufen gelten für beide
+  const PS = () => (NP() === 5 ? P.plan5 : P.plan);
+  const MINS = () => (NP() === 5 ? 'ca. eine Stunde' : '15 bis 25 Minuten');
   const today = () => PL.dayNum();
   const shuffle = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((x) => x[1]);
   const LESSON = (id) => C.LESSONS.find((l) => l.id === id);
@@ -3228,7 +3244,7 @@ details.how[open] > summary { margin-bottom: 4px; }
   const knows = (id) => { const l = LESSON(id); return lessonDone(id) || !!(l && skipped(l.stage)); };
   const modeOk = (g, mode) => !mode || PL.MODE_RANK[g.mode || 'lern'] >= PL.MODE_RANK[mode];
   function gamesFor(d, t) {
-    const b = P.plan.base[d.n];
+    const b = PS().base[d.n];
     return b ? P.games.filter((g) => g.t >= b.t && modeOk(g, t[2])).length : 0;
   }
   function taskDone(d, i) {
@@ -3238,12 +3254,12 @@ details.how[open] > summary { margin-bottom: 4px; }
     if (t[0] === 'd') return drillBest(t[1]) >= 80 || drillEnough(t[1]);
     if (t[0] === 'x') return examPassed(t[1]);
     if (t[0] === 'p') return gamesFor(d, t) >= t[1];
-    return !!P.plan.flags[d.n + ':' + i];
+    return !!PS().flags[d.n + ':' + i];
   }
   // Wer nach vier Runden bei 60 % steht, kommt im Plan weiter; die Übung bleibt in der Wiederholung
   const drillEnough = (id) => !!(P.drills[id] && P.drills[id].sessions >= 4 && P.drills[id].best >= 60);
   const dayDone = (d) => skipped(d.stage) || d.tasks.every((_, i) => taskDone(d, i));
-  const curDay = () => DAYS.find((d) => !dayDone(d)) || null;
+  const curDay = () => days().find((d) => !dayDone(d)) || null;
   function taskInfo(d, i) {
     const t = d.tasks[i], done = taskDone(d, i);
     const o = { done, k: t[0] };
@@ -3260,12 +3276,12 @@ details.how[open] > summary { margin-bottom: 4px; }
   function syncPlan() {
     const t = today(), fresh = [];
     let changed = false;
-    for (const d of DAYS) {
+    for (const d of days()) {
       if (dayDone(d)) {
-        if (P.plan.doneOn[d.n] == null) { P.plan.doneOn[d.n] = t; changed = true; if (!skipped(d.stage)) fresh.push(d); }
+        if (PS().doneOn[d.n] == null) { PS().doneOn[d.n] = t; changed = true; if (!skipped(d.stage)) fresh.push(d); }
         continue;
       }
-      if (!P.plan.base[d.n]) { P.plan.base[d.n] = { t: Date.now() }; changed = true; }
+      if (!PS().base[d.n]) { PS().base[d.n] = { t: Date.now() }; changed = true; }
       break;
     }
     if (changed) save();
@@ -3274,15 +3290,15 @@ details.how[open] > summary { margin-bottom: 4px; }
   function planFlag(kind) {
     const d = curDay();
     if (!d) return;
-    const i = d.tasks.findIndex((t, k) => t[0] === kind && !P.plan.flags[d.n + ':' + k]);
-    if (i >= 0) P.plan.flags[d.n + ':' + i] = true;
+    const i = d.tasks.findIndex((t, k) => t[0] === kind && !PS().flags[d.n + ':' + k]);
+    if (i >= 0) PS().flags[d.n + ':' + i] = true;
   }
-  const goalToday = () => Object.keys(P.plan.doneOn).some((k) => P.plan.doneOn[k] === today() && !skipped(DAYS[k - 1].stage));
+  const goalToday = () => Object.keys(PS().doneOn).some((k) => PS().doneOn[k] === today() && !skipped(days()[k - 1].stage));
   function paceText() {
     const cur = curDay();
-    if (!cur) return 'Alle 30 Tage geschafft';
-    if (P.plan.start == null) return '15–25 Minuten am Tag';
-    const cal = today() - P.plan.start + 1;
+    if (!cur) return 'Alle ' + NP() + ' Tage geschafft';
+    if (PS().start == null) return MINS() + ' am Tag';
+    const cal = today() - PS().start + 1;
     const diff = cur.n - cal;
     if (diff >= 2) return (diff - 1) + (diff === 2 ? ' Tag' : ' Tage') + ' voraus';
     if (diff === 1) return 'Tagesziel erreicht – du liegst im Plan';
@@ -3293,12 +3309,22 @@ details.how[open] > summary { margin-bottom: 4px; }
     const t = today();
     P.xp += xp;
     P.days[t] = (P.days[t] || 0) + xp;
-    if (P.plan.start == null) P.plan.start = t;
+    if (PS().start == null) PS().start = t;
     const inc = PL.streakTouch(P.streak, t);
     save();
     return inc;
   }
   const streakNow = () => PL.streakNow(P.streak, today());
+  function setPlan(n) {
+    if (NP() === n) return;
+    P.settings.plan = n;
+    // Was schon vorher erledigt war, zählt nicht als heutiges Tagesziel
+    for (const d of syncPlan()) PS().doneOn[d.n] = 0;
+    // Wer mit Vorwissen umsteigt, liegt im Plan
+    const cur = curDay();
+    if (PS().start == null && P.xp) PS().start = today() - (cur ? cur.n - 1 : 0);
+    save();
+  }
   const ACH = [
     { id: 'start', t: 'Erster Stich', d: 'Das erste geführte Spiel beendet', ok: () => guideDone(1) },
     { id: 'perfekt', t: 'Fehlerfrei', d: 'Eine Runde ohne einen Fehler', ok: () => P.perfect > 0 },
@@ -3317,7 +3343,7 @@ details.how[open] > summary { margin-bottom: 4px; }
     { id: 'profi', t: 'Ohne Netz', d: 'Im Profi-Modus als Alleinspieler gewonnen', ok: () => P.games.some((g) => g.decl && g.won && g.mode === 'profi') },
     { id: 'zaehler', t: 'Im Kopf', d: '5 Mitzähl-Proben richtig', ok: () => P.countChecks.ok >= 5 },
     { id: 'x5', t: 'Skat-Diplom', d: 'Abschlussprüfung bestanden', ok: () => examPassed(5) },
-    { id: 'plan', t: '30 Tage', d: 'Den ganzen Plan geschafft', ok: () => !curDay() },
+    { id: 'plan', t: 'Plan geschafft', d: 'Einen ganzen Lernplan abgeschlossen', ok: () => !curDay() },
   ];
   function checkAch() {
     const fresh = [];
@@ -3411,7 +3437,7 @@ details.how[open] > summary { margin-bottom: 4px; }
     const cur = curDay();
     if (!cur) {
       const due = dueKeys().length;
-      return '<section class="today fin"><div class="eyebrow">30 von 30 Tagen</div><h2>Du hast den Plan geschafft!</h2><p>Jetzt zählt Spielpraxis. Halte dein Niveau mit einer kurzen Wiederholung und ein paar Spielen im Profi-Modus am Tag.</p><div class="btns"><a class="btn brass" href="#spielen-profi">Profi-Spiel</a><a class="btn ghostw" href="#wiederholen">Wiederholen' + (due ? ' (' + due + ')' : '') + '</a></div></section>';
+      return '<section class="today fin"><div class="eyebrow">' + NP() + ' von ' + NP() + ' Tagen</div><h2>Du hast den Plan geschafft!</h2><p>Jetzt zählt Spielpraxis. Halte dein Niveau mit einer kurzen Wiederholung und ein paar Spielen im Profi-Modus am Tag.</p><div class="btns"><a class="btn brass" href="#spielen-profi">Profi-Spiel</a><a class="btn ghostw" href="#wiederholen">Wiederholen' + (due ? ' (' + due + ')' : '') + '</a></div></section>';
     }
     const infos = cur.tasks.map((_, i) => taskInfo(cur, i));
     const nd = infos.filter((x) => x.done).length;
@@ -3419,19 +3445,19 @@ details.how[open] > summary { margin-bottom: 4px; }
     const rest = goalToday() && nd === 0;
     let h = '';
     if (rest) h += '<div class="goalhit">' + ICON.check + '<div><b>Tagesziel erreicht!</b><br>Morgen geht es mit Tag ' + cur.n + ' weiter. Wenn du magst, arbeite schon vor.</div></div>';
-    h += '<section class="today' + (rest ? ' rest' : '') + '"><div class="today-h"><div><div class="eyebrow">' + (rest ? 'Als Nächstes' : 'Heute') + ' · Tag ' + cur.n + ' von 30</div><h2>' + esc(cur.title) + '</h2><div class="pace">' + paceText() + '</div></div>' + ring(nd, infos.length) + '</div>';
+    h += '<section class="today' + (rest ? ' rest' : '') + '"><div class="today-h"><div><div class="eyebrow">' + (rest ? 'Als Nächstes' : 'Heute') + ' · Tag ' + cur.n + ' von ' + NP() + '</div><h2>' + esc(cur.title) + '</h2><div class="pace">' + paceText() + '</div></div>' + ring(nd, infos.length) + '</div>';
     h += '<ol class="tasks">' + infos.map((x) => taskRow(x, x === nx ? 'next' : '', true)).join('') + '</ol>';
     h += '<a class="btn big ' + (rest ? 'ghostw' : 'brass') + '" id="go" href="' + nx.href + '">' + (rest ? 'Schon vorarbeiten' : (nd || P.xp ? 'Weiter: ' : 'Start: ') + esc(nx.short)) + '</a></section>';
     return h;
   }
   function pathHTML() {
-    const cur = curDay(), cn = cur ? cur.n : 31, cs = cur ? cur.stage : 6;
+    const cur = curDay(), cn = cur ? cur.n : NP() + 1, cs = cur ? cur.stage : 6;
     let h = '<div class="path">';
     for (const L of LEVELS) {
-      const ds = DAYS.filter((d) => d.stage === L.n);
+      const ds = days().filter((d) => d.stage === L.n);
       const last = ds[ds.length - 1].n;
       const done = ds.filter((d) => d.n < cn).length;
-      h += '<div class="unit u' + L.n + '"><div><div class="eyebrow">Stufe ' + L.n + ' · Tag ' + ds[0].n + '–' + last + '</div><h3>' + L.short + '</h3><p>' + L.desc + '</p></div><span class="ucount">' + done + '/' + ds.length + '</span></div>';
+      h += '<div class="unit u' + L.n + '"><div><div class="eyebrow">Stufe ' + L.n + ' · Tag ' + ds[0].n + (last > ds[0].n ? '–' + last : '') + '</div><h3>' + L.short + '</h3><p>' + L.desc + '</p></div><span class="ucount">' + done + '/' + ds.length + '</span></div>';
       if (L.n < 5 && !examPassed(L.n) && cn < last && (L.n === cs || L.n === cs + 1)) h += '<a class="jump" href="#test-' + L.n + '">' + ICON.trophy + '<span>Kannst du das schon? Mit dem Stufentest überspringen</span></a>';
       h += '<div class="nodes u' + L.n + '">' + ds.map((d) => {
         const state = d.n < cn ? 'done' : d.n === cn ? 'cur' : 'locked';
@@ -3443,9 +3469,9 @@ details.how[open] > summary { margin-bottom: 4px; }
     return h + '</div>';
   }
   function daySheet(n) {
-    const d = DAYS[n - 1], cur = curDay(), cn = cur ? cur.n : 31;
+    const d = days()[n - 1], cur = curDay(), cn = cur ? cur.n : NP() + 1;
     const locked = n > cn;
-    let h = '<div class="eyebrow">Tag ' + n + ' von 30 · Stufe ' + d.stage + '</div><h2>' + esc(d.title) + '</h2>';
+    let h = '<div class="eyebrow">Tag ' + n + ' von ' + NP() + ' · Stufe ' + d.stage + '</div><h2>' + esc(d.title) + '</h2>';
     if (locked) h += '<p class="note">Noch gesperrt. Schließe zuerst Tag ' + cn + ' ab – oder überspringe die Stufe mit dem Stufentest.</p>';
     else if (n < cn) h += '<p class="note">Erledigt. Du kannst jede Einheit wiederholen.</p>';
     h += '<ol class="tasks plain">' + d.tasks.map((_, i) => { const x = taskInfo(d, i); if (n < cn) { x.done = true; if (x.k === 'p') x.pv = ''; } return taskRow(x, '', !locked); }).join('') + '</ol>';
@@ -3454,11 +3480,12 @@ details.how[open] > summary { margin-bottom: 4px; }
   }
   function viewLearn() {
     let h = '<div class="page home"><div class="brand"><h1>Skat lernen</h1>' + hud() + '</div>';
-    if (!P.xp && !guideDone(1)) h += '<div class="intro"><b>In 30 Tagen an den Skattisch.</b> Jeden Tag eine Einheit von 15 bis 25 Minuten: erst verstehen, dann üben, dann spielen. Was du falsch machst, kommt automatisch wieder dran.</div>';
+    if (!P.xp && !guideDone(1)) h += '<div class="intro"><b>In ' + NP() + ' Tagen an den Skattisch.</b> Jeden Tag ' + MINS() + ': erst verstehen, dann üben, dann spielen. Was du falsch machst, kommt automatisch wieder dran.<br><button class="linkb" id="planswap">' + (NP() === 5 ? 'Lieber gründlich: 30-Tage-Plan mit 15–25 Minuten am Tag' : 'Wenig Zeit? 5-Tage-Kompaktplan mit einer Stunde am Tag') + '</button></div>';
     h += weekStrip() + todayCard() + pathHTML();
     h += '<p class="note" style="text-align:center">Regeln nach der Internationalen Skatordnung. Dein Fortschritt wird auf diesem Gerät gespeichert.</p></div>';
     screen(h);
     document.querySelectorAll('.node').forEach((b) => (b.onclick = () => daySheet(Number(b.dataset.day))));
+    if ($('#planswap')) $('#planswap').onclick = () => { setPlan(NP() === 5 ? 30 : 5); viewLearn(); };
   }
 
   // ================= Einheit: Lektion, Übung, Wiederholung, Test =================
@@ -3924,12 +3951,12 @@ details.how[open] > summary { margin-bottom: 4px; }
   function gain(xp) {
     const before = curDay();
     const streakInc = award(xp);
-    const days = syncPlan();
+    const fin = syncPlan();
     const ach = checkAch();
     let task = '';
-    if (before && !days.length) { const i = before.tasks.findIndex((t, k) => t[0] === 'p' && !taskDone(before, k)); if (i >= 0) task = 'Tagesaufgabe: ' + taskInfo(before, i).pv + ' Spiele'; }
-    if (streakInc || days.length) beep('win');
-    return { xp, streak: streakInc ? P.streak.n : 0, days: days.map((d) => ({ n: d.n, title: d.title })), ach: ach.map((a) => a.t), task };
+    if (before && !fin.length) { const i = before.tasks.findIndex((t, k) => t[0] === 'p' && !taskDone(before, k)); if (i >= 0) task = 'Tagesaufgabe: ' + taskInfo(before, i).pv + ' Spiele'; }
+    if (streakInc || fin.length) beep('win');
+    return { xp, streak: streakInc ? P.streak.n : 0, days: fin.map((d) => ({ n: d.n, title: d.title })), ach: ach.map((a) => a.t), task };
   }
   function gainHTML(g) {
     if (!g) return '';
@@ -4610,8 +4637,8 @@ details.how[open] > summary { margin-bottom: 4px; }
     const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
     const stamp = d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + 'T' + p2(hh) + p2(mm) + '00';
     const cur = curDay();
-    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Skat lernen//DE', 'BEGIN:VEVENT', 'UID:skat-lernen-' + stamp + '@skat-lernen', 'DTSTAMP:' + stamp, 'DTSTART:' + stamp, 'DURATION:PT20M',
-      'RRULE:FREQ=DAILY;COUNT=' + (cur ? 31 - cur.n : 30), 'SUMMARY:Skat lernen – Tageseinheit', 'DESCRIPTION:15 bis 25 Minuten. Deine Serie wartet.',
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Skat lernen//DE', 'BEGIN:VEVENT', 'UID:skat-lernen-' + stamp + '@skat-lernen', 'DTSTAMP:' + stamp, 'DTSTART:' + stamp, 'DURATION:' + (NP() === 5 ? 'PT60M' : 'PT20M'),
+      'RRULE:FREQ=DAILY;COUNT=' + (cur ? NP() + 1 - cur.n : NP()), 'SUMMARY:Skat lernen – Tageseinheit', 'DESCRIPTION:' + MINS() + '. Deine Serie wartet.',
       'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Skat lernen', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
     return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
   }
@@ -4627,7 +4654,8 @@ details.how[open] > summary { margin-bottom: 4px; }
     const wk = [0, 1, 2, 3, 4, 5, 6].map((i) => P.days[t - 6 + i] || 0), mx = Math.max(30, ...wk);
     h += '<div class="xpbars" aria-label="XP der letzten 7 Tage">' + wk.map((v, i) => '<span><em>' + (v || '') + '</em><i style="height:' + Math.round(v / mx * 100) + '%"></i><small>' + ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][PL.weekday(t - 6 + i)] + '</small></span>').join('') + '</div><p class="note">XP der letzten 7 Tage · insgesamt ' + P.xp + ' XP</p></section>';
     const cur = curDay();
-    h += '<section class="block"><div class="block-h"><h3>30-Tage-Plan</h3><span class="eyebrow">' + (cur ? 'Tag ' + cur.n + ' von 30' : 'geschafft') + '</span></div><div class="planbar"><div class="pb"><i style="width:' + Math.round(((cur ? cur.n - 1 : 30) / 30) * 100) + '%"></i></div><span>' + paceText() + '</span></div></section>';
+    h += '<section class="block"><div class="block-h"><h3>' + NP() + '-Tage-Plan</h3><span class="eyebrow">' + (cur ? 'Tag ' + cur.n + ' von ' + NP() : 'geschafft') + '</span></div><div class="planbar"><div class="pb"><i style="width:' + Math.round(((cur ? cur.n - 1 : NP()) / NP()) * 100) + '%"></i></div><span>' + paceText() + '</span></div>'
+      + '<div class="seg" id="seg-plan" style="grid-template-columns:1fr 1fr;margin-top:12px">' + [[5, '5 Tage kompakt'], [30, '30 Tage']].map(([k, l]) => '<button data-k="' + k + '" class="' + (NP() === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div><p class="note">' + (NP() === 5 ? 'Eine Stunde am Tag, eine Stufe pro Tag. Nur das Wichtigste – Feinheiten wie Nullspiele oder Endspiel holst du in „Üben“ nach.' : '15 bis 25 Minuten am Tag, gründlich mit allen Lektionen und rund 45 Übungsspielen.') + ' Erledigte Lektionen und Übungen zählen in beiden Plänen.</p></section>';
     h += '<section class="block"><div class="block-h"><h3>Erfolge</h3><span class="eyebrow">' + ACH.filter((a) => P.ach[a.id]).length + '/' + ACH.length + '</span></div><div class="achs">' + ACH.map((a) => '<div class="ach' + (P.ach[a.id] ? ' on' : '') + '"><span class="ai">' + (P.ach[a.id] ? ICON.trophy : ICON.lock) + '</span><b>' + a.t + '</b><small>' + a.d + '</small></div>').join('') + '</div></section>';
     h += levelCard();
     for (let n = 2; n <= 5; n++) {
@@ -4653,10 +4681,11 @@ details.how[open] > summary { margin-bottom: 4px; }
     document.querySelectorAll('#seg-help button').forEach((b) => (b.onclick = () => { P.settings.help = b.dataset.k; save(); viewProgress(); }));
     $('#rtime').onchange = (ev) => { if (!/^\d\d:\d\d$/.test(ev.target.value)) return; P.settings.remind = ev.target.value; save(); $('#rlink').href = icsHref(P.settings.remind); };
     document.querySelectorAll('#seg-sound button').forEach((b) => (b.onclick = () => { P.settings.sound = !!b.dataset.k; save(); if (P.settings.sound) beep('ok'); viewProgress(); }));
+    document.querySelectorAll('#seg-plan button').forEach((b) => (b.onclick = () => { setPlan(Number(b.dataset.k)); viewProgress(); }));
     document.querySelectorAll('#seg-tempo button').forEach((b) => (b.onclick = () => { P.settings.tempo = b.dataset.k; save(); viewProgress(); }));
     document.querySelectorAll('#seg-deck button').forEach((b) => (b.onclick = () => { P.settings.deck = b.dataset.k; save(); applyDeck(); viewProgress(); }));
     $('#reset').onclick = () => {
-      openSheet('<h2>Alles zurücksetzen?</h2><p>Lektionen, Übungen, Spiele, Serie, XP und der 30-Tage-Plan werden gelöscht. Das lässt sich nicht rückgängig machen.</p><div class="btns"><button class="btn soft" data-x="no">Abbrechen</button><button class="btn" data-x="yes" style="background:var(--bad)">Zurücksetzen</button></div>', (ev) => {
+      openSheet('<h2>Alles zurücksetzen?</h2><p>Lektionen, Übungen, Spiele, Serie, XP und der Lernplan werden gelöscht. Das lässt sich nicht rückgängig machen.</p><div class="btns"><button class="btn soft" data-x="no">Abbrechen</button><button class="btn" data-x="yes" style="background:var(--bad)">Zurücksetzen</button></div>', (ev) => {
         const b = ev.target.closest('button'); if (!b) return;
         if (b.dataset.x === 'yes') { const s = P.settings; P = defaults(); P.settings = s; save(); GM = GMN = GMG = null; lsDel(LS_G); lsDel(LS_GG); }
         closeSheet(); viewProgress();

@@ -1,4 +1,4 @@
-/* 30-Tage-Plan, Serie und Wiederholung (ohne Oberfläche, damit es sich testen lässt)
+/* Lernpläne (30 Tage oder 5 Tage kompakt), Serie und Wiederholung (ohne Oberfläche, damit es sich testen lässt)
  * Aufgaben eines Tages: ['g', n] geführtes Spiel · ['l', id] Lektion · ['d', id] Übung · ['r'] Wiederholung
  *   ['t', n] n Taktik-Aufgaben · ['x', n] Stufentest · ['p', n, modus?] n Übungsspiele (modus: mindestens 'normal' oder 'profi')
  */
@@ -42,7 +42,16 @@
     { stage: 5, title: 'Generalprobe', tasks: [['r'], ['t', 6], ['p', 4, 'profi']] },
     { stage: 5, title: 'Abschlussprüfung', tasks: [['x', 5], ['p', 3, 'profi']] },
   ];
-  DAYS.forEach((d, i) => { d.n = i + 1; });
+  // Kompaktplan: 5 Tage, je eine Stufe, ca. eine Stunde am Tag. Nur das, was man am Tisch wirklich braucht.
+  const DAYS5 = [
+    { stage: 1, title: 'Grundlagen an einem Tag', tasks: [['g', 1], ['l', 'ueberblick'], ['l', 'karten'], ['l', 'trumpf'], ['l', 'bedienen'], ['l', 'stich'], ['d', 'trumpf'], ['x', 1]] },
+    { stage: 2, title: 'Reizen und Werten', tasks: [['r'], ['l', 'grandnull'], ['l', 'skat'], ['l', 'spitzen'], ['l', 'spielwert'], ['l', 'reizen'], ['d', 'reizwerte'], ['l', 'abrechnung'], ['g', 3]] },
+    { stage: 3, title: 'Taktik am Tisch', tasks: [['r'], ['l', 'bewerten'], ['l', 'reizpraxis'], ['l', 'druecken'], ['l', 'alleinspieler'], ['l', 'gegenspieler'], ['t', 6], ['p', 2]] },
+    { stage: 4, title: 'Mitzählen und Zusammenspiel', tasks: [['r'], ['l', 'mitzaehlen'], ['d', 'mitzaehlen'], ['l', 'zaehlen'], ['l', 'grand'], ['l', 'partner'], ['t', 6], ['p', 2, 'normal']] },
+    { stage: 5, title: 'Bereit für den Tisch', tasks: [['r'], ['l', 'tisch'], ['l', 'kneipe'], ['t', 6], ['p', 3, 'profi']] },
+  ];
+  const PLANS = { 30: DAYS, 5: DAYS5 };
+  for (const k in PLANS) PLANS[k].forEach((d, i) => { d.n = i + 1; });
 
   // Kalendertag als Zahl (Ortszeit); Wochentag 0 = Montag
   const dayNum = (date) => { const d = date || new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); };
@@ -74,5 +83,5 @@
 
   const MODE_RANK = { lern: 0, normal: 1, profi: 2 };
 
-  G.SPLAN = { DAYS, dayNum, weekday, streakTouch, streakNow, GAPS, srsUpdate, srsDue, MODE_RANK };
+  G.SPLAN = { DAYS, DAYS5, PLANS, dayNum, weekday, streakTouch, streakNow, GAPS, srsUpdate, srsDue, MODE_RANK };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

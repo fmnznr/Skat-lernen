@@ -100,6 +100,40 @@ const out = process.argv[2] || require('os').tmpdir();
   await page.screenshot({ path: out + '/p6-fortschritt.png', fullPage: true });
   expect(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), 'horizontaler Überlauf');
 
+  // 7) Umschalten auf den 5-Tage-Plan: neuer Nutzer über den Link in der Einführung
+  await page.evaluate(() => { localStorage.clear(); location.hash = '#lernen'; location.reload(); });
+  await page.waitForSelector('#planswap');
+  await page.click('#planswap');
+  await page.waitForSelector('.today');
+  expect(/Tag 1 von 5/i.test(await text('.today')), '5-Tage-Plan: Tag 1 erwartet');
+  expect((await page.$$('.node')).length === 5, '5 Knoten im Kompaktplan');
+  expect(/eine Stunde/.test(await text('.intro')), 'Einführung nennt eine Stunde');
+  await page.screenshot({ path: out + '/p7-kompakt.png' });
+
+  // 8) Wer im 30-Tage-Plan Stufe 1 und 2 geschafft hat, steht im Kompaktplan bei Tag 3 – ohne falsches Tagesziel
+  await seed(11);
+  await page.evaluate(() => { location.hash = '#fortschritt'; });
+  await page.waitForSelector('#seg-plan');
+  await page.click('#seg-plan button[data-k="5"]');
+  await page.waitForSelector('#seg-plan button[data-k="5"].on');
+  expect(/5-Tage-Plan/.test(await text('#seg-plan')) || /5-Tage-Plan/.test(await page.evaluate(() => document.body.innerText)), 'Fortschritt zeigt den 5-Tage-Plan');
+  await page.evaluate(() => { location.hash = '#lernen'; });
+  await page.waitForSelector('.today');
+  const tt = await text('.today');
+  // Tag 2 ist bis auf die Wiederholung erledigt (sie gehört zum Kompaktplan selbst)
+  expect(/Tag 2 von 5/i.test(tt), 'Kompaktplan nach Stufe 2: Tag 2 erwartet, war ' + tt.slice(0, 50));
+  expect(/Du liegst im Plan/.test(tt) && !(await page.$('.goalhit')), 'Umschalten darf kein Tagesziel vortäuschen: ' + tt.slice(0, 80));
+  expect((await page.$eval('.ring text', (e) => e.textContent)) === '8/9', 'Ring 8/9 erwartet');
+  expect((await page.$$('.node.done')).length === 1, 'Tag 1 erledigt');
+  await page.screenshot({ path: out + '/p8-umstieg.png' });
+  // zurück auf 30 Tage: der alte Stand ist noch da
+  await page.evaluate(() => { location.hash = '#fortschritt'; });
+  await page.waitForSelector('#seg-plan');
+  await page.click('#seg-plan button[data-k="30"]');
+  await page.evaluate(() => { location.hash = '#lernen'; });
+  await page.waitForSelector('.today');
+  expect(/Tag 12 von 30/i.test(await text('.today')), 'Zurück im 30-Tage-Plan: Tag 12 erwartet');
+
   console.log(errors.length ? 'FEHLER:\n' + errors.join('\n') : 'Lernpfad ok');
   await browser.close();
   process.exit(errors.length ? 1 : 0);

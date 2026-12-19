@@ -47,6 +47,30 @@ for (const d of PL.DAYS) for (const t of d.tasks) if (t[0] === 't') {
   assert.ok(open >= t[1], 'Tag ' + d.n + ': ' + open + ' Taktik-Aufgaben frei, ' + t[1] + ' verlangt');
 }
 
+// --- 5-Tage-Kompaktplan ---
+assert.equal(PL.DAYS5.length, 5, '5 Tage');
+assert.equal(PL.PLANS[5], PL.DAYS5); assert.equal(PL.PLANS[30], PL.DAYS);
+const idx = (id) => C.LESSONS.findIndex((l) => l.id === id);
+let last5 = -1, mins = [];
+const lessonDay5 = (id) => (PL.DAYS5.find((d) => d.tasks.some((t) => t[0] === 'l' && t[1] === id)) || {}).n;
+PL.DAYS5.forEach((d, i) => {
+  assert.equal(d.n, i + 1); assert.equal(d.stage, d.n, 'ein Tag pro Stufe');
+  let m = 0;
+  for (const t of d.tasks) {
+    assert.ok('gldrtxp'.includes(t[0]));
+    if (t[0] === 'l') { const l = C.LESSONS[idx(t[1])]; assert.ok(l, 'Lektion ' + t[1]); assert.equal(l.stage, d.stage); assert.ok(idx(t[1]) > last5, 'Kursreihenfolge: ' + t[1]); last5 = idx(t[1]); m += l.min + 2; }
+    if (t[0] === 'd') { const l = C.LESSONS.find((x) => x.drill === t[1]); assert.ok(D.DRILLS[t[1]] && D.DRILLS[t[1]].stage <= d.stage); if (l) assert.ok(lessonDay5(l.id) <= d.n, 'Übung ' + t[1] + ' nach ihrer Lektion'); m += 4; }
+    if (t[0] === 'x') { assert.equal(t[1], d.stage); m += 7; }
+    if (t[0] === 'g') m += 9;
+    if (t[0] === 'r' || t[0] === 't') m += 4;
+    if (t[0] === 'p') m += 6 * t[1];
+    if (t[0] === 't') assert.ok(C.TACTICS.filter((x) => lessonDay5(after(x)) <= d.n).length >= t[1], 'Tag ' + d.n + ': genug Taktik-Aufgaben frei');
+  }
+  mins.push(m);
+  assert.ok(m >= 40 && m <= 70, 'Tag ' + d.n + ' dauert etwa eine Stunde (geschätzt ' + m + ' min)');
+});
+assert.ok(PL.DAYS5[4].tasks.some((t) => t[0] === 'p' && t[2] === 'profi'), 'am Ende ohne Hilfen spielen');
+
 // --- Serie ---
 const s = { n: 0, last: null, best: 0, freeze: 1 };
 assert.equal(PL.streakNow(s, 100), 0);
@@ -76,4 +100,4 @@ assert.equal(srs.b.d, 20 + PL.GAPS[PL.GAPS.length - 1], 'Abstand wächst nicht �
 assert.equal(PL.weekday(PL.dayNum(new Date(2026, 10, 13, 12))), 4, '13.11.2026 ist ein Freitag');
 assert.equal(PL.dayNum(new Date(2026, 10, 14, 0, 5)) - PL.dayNum(new Date(2026, 10, 13, 23, 55)), 1, 'Tageswechsel um Mitternacht Ortszeit');
 
-console.log('Plan ok: 30 Tage, ' + seen.l.length + ' Lektionen, ' + seen.d.length + ' Übungen, ' + games + ' Spiele (' + profi + ' Profi)');
+console.log('Plan ok: 5 Tage (je ca. ' + mins.join('/') + ' min), 30 Tage, ' + seen.l.length + ' Lektionen, ' + seen.d.length + ' Übungen, ' + games + ' Spiele (' + profi + ' Profi)');

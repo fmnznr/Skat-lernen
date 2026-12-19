@@ -6,6 +6,8 @@ Web-App fürs iPhone, mit der du Skat vom ersten Kartenzählen bis zum ernstzune
 
 Die App führt dich wie ein Sprachkurs durch einen festen Plan – 15 bis 25 Minuten am Tag.
 
+**Wenig Zeit? 5-Tage-Kompaktplan:** eine Stufe pro Tag, etwa eine Stunde am Tag. Er enthält die Lektionen, die man am Tisch wirklich braucht (Regeln, Reizen, Abrechnen, Drücken, Allein- und Gegenspiel, Mitzählen, Tischregeln), dazu Taktik-Aufgaben und 7 Übungsspiele, am Ende ohne Hilfen. Umschalten auf der Startseite oder unter *Fortschritt*; was du erledigt hast, zählt in beiden Plänen.
+
 - **Lernpfad mit 30 Tagen in 5 Stufen**: Grundlagen (Tag 1–5) → Reizen & Werten (6–11) → Taktik (12–19) → Mitzählen & Planen (20–25) → Am Tisch bestehen (26–30). Jeder Tag hat zwei bis drei Aufgaben: Lektion, Übung, Wiederholung, Taktik oder Übungsspiele. Der nächste Tag öffnet sich, wenn der aktuelle erledigt ist.
 - **Kurze Einheiten mit Sofort-Feedback**: eine Karte oder Frage pro Bildschirm, Fortschrittsbalken, Erklärung nach jeder Antwort. Falsch beantwortete Aufgaben kommen am Ende der Einheit noch einmal.
 - **Wiederholung in wachsenden Abständen**: Was du falsch machst, ist sofort wieder fällig. Was sitzt, kommt nach 1, 2, 4, 7, 14 und 30 Tagen wieder.
@@ -49,5 +51,5 @@ npm run train   # kalibriert die Gewinnchancen per Simulation neu (src/model.js)
 | `src/model.js` | Gewinnchancen-Modelle (erzeugt von `tools/train.mjs`) |
 | `src/content.js` | Stufen, Lektionen, Taktik-Aufgaben |
 | `src/drills.js` | Übungsgeneratoren |
-| `src/plan.js` | 30-Tage-Plan, Serie, Wiederholungs-Abstände |
+| `src/plan.js` | 30-Tage- und 5-Tage-Plan, Serie, Wiederholungs-Abstände |
 | `src/app.js`, `src/styles.css`, `src/shell.html` | Oberfläche |
